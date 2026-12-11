@@ -44,3 +44,17 @@ window.depotChartDefaults = function () {
 window.depotMoney = function (v) {
   return '₱' + Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
+
+// Low-stock bell: close it on an outside click or Escape
+document.addEventListener('click', function (e) {
+  document.querySelectorAll('details.notify[open]').forEach(function (d) {
+    if (!d.contains(e.target)) d.removeAttribute('open');
+  });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('details.notify[open]').forEach(function (d) {
+    d.removeAttribute('open');
+    d.querySelector('summary').focus();
+  });
+});

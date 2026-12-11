@@ -17,7 +17,7 @@ Local PHP 8 + MariaDB/MySQL LPG sales and inventory system.
 
 The installer locks itself once `config/config.php` exists: opening it again shows "Already installed" and changes nothing. To reinstall, delete `config/config.php` first. Pointing it at an existing database keeps that data and its passwords; it only adds missing tables.
 
-Upgrading an existing database by hand: run `database/activity_logs.sql` once to add the activity log table, and `database/product_images.sql` to attach the placeholder product photos.
+Upgrading an existing database by hand: run `database/activity_logs.sql` once to add the activity log table, and `database/lpg_products.sql` to switch to the six LPG products (older products are hidden, not deleted, so sales history stays).
 
 For manual setup, copy `config/config.sample.php` to `config/config.php`, set the values, create/import `database/schema.sql`, then import `database/seed.sql`.
 

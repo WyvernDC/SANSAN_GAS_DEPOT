@@ -1,7 +1,6 @@
 // Public site: product tabs, lineup -> product link, mobile section menu, password toggles, current-section highlight.
 (function () {
   'use strict';
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Product tabs
   var tabs = document.querySelectorAll('.tab[data-filter]');
@@ -20,18 +19,41 @@
     t.addEventListener('click', function () { showType(t.getAttribute('data-filter')); });
   });
 
-  // Picking a size in the lineup shows that product
-  document.querySelectorAll('.lineup-item[data-target]').forEach(function (link) {
-    link.addEventListener('click', function (e) {
-      var target = document.getElementById(link.getAttribute('data-target'));
-      if (!target) return;
-      e.preventDefault();
-      if (target.hidden) showType('all');
-      target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-      target.classList.add('is-flash');
-      setTimeout(function () { target.classList.remove('is-flash'); }, 1600);
-    });
-  });
+  // Live Philippine time and open / closed state (the server renders the first values)
+  var source = document.querySelector('[data-open-hour]');
+  if (source && window.Intl) {
+    var openHour = parseInt(source.getAttribute('data-open-hour'), 10);
+    var closeHour = parseInt(source.getAttribute('data-close-hour'), 10);
+    var tz = 'Asia/Manila';
+    var hourFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' });
+    var timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
+    var dateFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' });
+    var label = function (h) { return (h % 12 || 12) + (h < 12 ? ' am' : ' pm'); };
+    var tick = function () {
+      var now = new Date();
+      var hour = parseInt(hourFmt.format(now), 10) % 24;
+      var open = hour >= openHour && hour < closeHour;
+      var opens = label(openHour) + (hour >= closeHour ? ' tomorrow' : '');
+      document.querySelectorAll('[data-clock]').forEach(function (el) { el.textContent = timeFmt.format(now).toLowerCase(); });
+      document.querySelectorAll('[data-clock-date]').forEach(function (el) { el.textContent = dateFmt.format(now); });
+      document.querySelectorAll('[data-status]').forEach(function (el) {
+        el.classList.toggle('is-open', open);
+        el.classList.toggle('is-closed', !open);
+        var text = el.querySelector('.status-text');
+        if (text) text.textContent = open ? 'Open until ' + label(closeHour) : 'Closed, opens ' + opens;
+      });
+      document.querySelectorAll('.now-card').forEach(function (card) {
+        card.classList.toggle('is-open', open);
+        card.classList.toggle('is-closed', !open);
+        var state = card.querySelector('[data-now-state]');
+        var sub = card.querySelector('[data-now-sub]');
+        if (state) state.textContent = open ? 'Open now' : 'Closed now';
+        if (sub) sub.textContent = open ? 'Until ' + label(closeHour) + ' today' : 'Opens ' + opens;
+      });
+    };
+    tick();
+    setInterval(tick, 15000);
+  }
 
   // Mobile section menu
   var toggle = document.querySelector('.nav-toggle');

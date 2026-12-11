@@ -14,6 +14,8 @@ try {
       'product_type'=>$_POST['product_type']??'refill','unit_price'=>(float)($_POST['unit_price']??0),'cost_price'=>(float)($_POST['cost_price']??0),
       'stock_qty'=>(int)($_POST['stock_qty']??0),'reorder_level'=>(int)($_POST['reorder_level']??0)
     ];
+    // LPG only: every product is a cylinder (refill or new tank) with a size in kg.
+    if (!in_array($data['product_type'],['refill','new_tank'],true)||$data['size_kg']<=0) throw new RuntimeException('Choose Refill or New tank and enter the cylinder size in kg.');
     if ($data['sku']===''||$data['product_name']===''||$data['unit_price']<=0||$data['stock_qty']<0||$data['reorder_level']<0) throw new RuntimeException('Invalid product details.');
     $imagePath='assets/img/placeholder.png';
     if ($id) {
@@ -40,5 +42,5 @@ try {
     }
     log_activity('product_save',($id?'Updated ':'Added ').$data['product_name'].' ('.$data['sku'].')',(int)$user['user_id']);
     flash('success','Product saved.');
-} catch (Throwable $e) { flash('danger','Unable to save the product. Check the details and try again.'); }
+} catch (Throwable $e) { flash('danger', $e instanceof RuntimeException && !$e instanceof PDOException ? $e->getMessage() : 'Unable to save the product. Check the details and try again.'); }
 header('Location:index.php'); exit;

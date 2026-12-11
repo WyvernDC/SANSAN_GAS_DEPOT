@@ -31,23 +31,10 @@ INSERT INTO suppliers (supplier_name, contact_person, phone, address) VALUES
 
 INSERT INTO products
 (sku, product_name, size_kg, product_type, unit_price, cost_price, stock_qty, reorder_level, image_path) VALUES
-('LPG-011-R', 'Sansan Gas 11kg Refill', 11.00, 'refill', 950.00, 820.00, 45, 10, 'assets/img/placeholder.png'),
-('LPG-005-R', 'Sansan Gas 5kg Refill', 5.00, 'refill', 480.00, 400.00, 30, 10, 'assets/img/placeholder.png'),
-('LPG-002-R', 'Sansan Gas 2.5kg Refill', 2.50, 'refill', 260.00, 210.00, 12, 10, 'assets/img/placeholder.png'),
-('LPG-050-R', 'Sansan Gas 50kg Refill', 50.00, 'refill', 4200.00, 3700.00, 6, 3, 'assets/img/placeholder.png'),
-('LPG-011-N', 'Sansan Gas 11kg New Tank', 11.00, 'new_tank', 1650.00, 1400.00, 15, 5, 'assets/img/placeholder.png'),
-('LPG-005-N', 'Sansan Gas 5kg New Tank', 5.00, 'new_tank', 980.00, 850.00, 10, 5, 'assets/img/placeholder.png'),
-('ACC-REG-01', 'High-Pressure Regulator', 0.00, 'accessory', 350.00, 250.00, 25, 8, 'assets/img/placeholder.png'),
-('ACC-HOSE-01', 'Rubber Hose 1.5m', 0.00, 'accessory', 180.00, 120.00, 40, 10, 'assets/img/placeholder.png'),
-('ACC-CLMP-01', 'Hose Clamp (pair)', 0.00, 'accessory', 45.00, 25.00, 60, 15, 'assets/img/placeholder.png'),
-('ACC-STND-01', 'Gas Stove Single Burner', 0.00, 'accessory', 899.00, 700.00, 4, 5, 'assets/img/placeholder.png');
+('PTN-011-R', 'Petron Gasul 11 kg',               11.00, 'refill',    950.00,  820.00, 20, 5, 'assets/img/products/petron-gasul-11kg.png'),
+('PTN-007-R', 'Petron Gasul 7 kg',                 7.00, 'refill',    650.00,  560.00, 20, 5, 'assets/img/products/petron-gasul-7kg.png'),
+('PTN-027-B', 'Petron Gasul 2.7 kg with burner',   2.70, 'new_tank', 1350.00, 1150.00, 10, 3, 'assets/img/products/petron-gasul-2-7kg-burner.png'),
+('PWK-027-R', 'Powerkalan 2.7 kg',                 2.70, 'refill',    270.00,  220.00, 20, 5, 'assets/img/products/powerkalan-2-7kg.png'),
+('PRY-011-R', 'Prycegas 11 kg',                   11.00, 'refill',    900.00,  780.00, 20, 5, 'assets/img/products/prycegas-11kg.png'),
+('PWK-027-B', 'Powerkalan 2.7 kg with burner',     2.70, 'new_tank', 1200.00, 1000.00, 10, 3, 'assets/img/products/powerkalan-2-7kg-burner.png');
 
--- Placeholder product photos (replace through Products and stock > Edit).
--- Safe to run more than once.
-UPDATE products SET image_path = 'assets/img/products/petron-7kg.jpg'
-  WHERE product_type IN ('refill', 'new_tank')
-    AND (image_path IS NULL OR image_path = '' OR image_path = 'assets/img/placeholder.png');
-
-UPDATE products SET image_path = 'assets/img/products/petron-2-7kg-burner.jpg'
-  WHERE sku = 'ACC-STND-01'
-    AND (image_path IS NULL OR image_path = '' OR image_path = 'assets/img/placeholder.png');

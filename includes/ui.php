@@ -89,9 +89,13 @@ function open_status(): array {
     foreach (['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as $i => $day) {
         $week[] = ['day' => $day, 'hours' => $fmt($open) . ' to ' . $fmt($close), 'today' => $today === $i + 1];
     }
+    $opensWhen = $fmt($open) . ($hour >= $close ? ' tomorrow' : '');
     return [
         'open' => $isOpen,
-        'label' => $isOpen ? 'Open until ' . $fmt($close) : 'Closed, opens ' . $fmt($open),
+        'open_hour' => $open,
+        'close_hour' => $close,
+        'label' => $isOpen ? 'Open until ' . $fmt($close) : 'Closed, opens ' . $opensWhen,
+        'sub' => $isOpen ? 'Until ' . $fmt($close) . ' today' : 'Opens ' . $opensWhen,
         'week' => $week,
     ];
 }

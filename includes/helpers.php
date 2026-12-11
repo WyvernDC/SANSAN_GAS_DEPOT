@@ -110,11 +110,11 @@ function log_activity(string $action, string $details = '', ?int $userId = null)
 function landing_content(): array {
     $defaults = [
         'tagline' => 'Refill, swap or buy a new tank.',
-        'intro' => 'San-San Gas Depot keeps your kitchen, carinderia or bakery cooking. Bring your empty cylinder for a refill, swap it for a full one, or pick up a new tank with a regulator and hose.',
+        'intro' => 'LPG refills and new tanks for homes, carinderias and bakeshops in Davao City. Bring your empty cylinder for a refill, or take home a new tank.',
         'hours' => 'Open daily, 7:00 am to 7:00 pm',
-        'hotline' => '0917 000 0000',
-        'address' => 'Poblacion, San Roque',
-        'email' => 'hello@sansangas.ph',
+        'hotline' => '0961 071 2310',
+        'address' => 'Langub, Davao City, Davao del Sur',
+        'email' => '', // set a real address in config.php to show it
     ];
     $custom = app_config()['landing'] ?? [];
     return array_merge($defaults, is_array($custom) ? $custom : []);

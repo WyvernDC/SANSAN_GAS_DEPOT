@@ -22,7 +22,7 @@ header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= escape(($pageTitle ?? '') !== '' ? $pageTitle . ' | San-San Gas Depot' : 'San-San Gas Depot') ?></title>
-  <meta name="description" content="LPG refills, new tanks and accessories at San-San Gas Depot. See today's prices and opening hours.">
+  <meta name="description" content="LPG refills and new tanks at San-San Gas Depot, Langub, Davao City. See today's prices and opening hours.">
   <?= font_links() ?>
   <link href="<?= asset('assets/css/tokens.css') ?>" rel="stylesheet">
   <link href="<?= asset('assets/css/site.css') ?>" rel="stylesheet">
@@ -46,7 +46,7 @@ header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
     </nav>
 
     <div class="bar-right">
-      <a class="status <?= $status['open'] ? 'is-open' : 'is-closed' ?>" href="<?= escape($anchor('depot')) ?>" title="<?= escape($landing['hours']) ?>">
+      <a class="status <?= $status['open'] ? 'is-open' : 'is-closed' ?>" data-status data-open-hour="<?= (int)$status['open_hour'] ?>" data-close-hour="<?= (int)$status['close_hour'] ?>" href="<?= escape($anchor('depot')) ?>" title="<?= escape($landing['hours']) ?>">
         <span class="dot" aria-hidden="true"></span><span class="status-text"><?= escape($status['label']) ?></span>
       </a>
       <?php if (current_user()): ?>

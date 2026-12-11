@@ -22,7 +22,7 @@ require __DIR__ . '/../../includes/header.php';
 <div class="col-md-4"><label class="form-label">SKU</label><input class="form-control" name="sku" value="<?= escape($product['sku']) ?>" required></div>
 <div class="col-md-8"><label class="form-label">Name</label><input class="form-control" name="product_name" value="<?= escape($product['product_name']) ?>" required></div>
 <div class="col-md-3"><label class="form-label">Size kg</label><input class="form-control" name="size_kg" type="number" step=".01" min="0" value="<?= escape((string)$product['size_kg']) ?>" required></div>
-<div class="col-md-3"><label class="form-label">Type</label><select class="form-select" name="product_type"><option>refill</option><option>new_tank</option><option>accessory</option></select></div>
+<div class="col-md-3"><label class="form-label">Type</label><select class="form-select" name="product_type"><option value="refill">Refill</option><option value="new_tank">New tank</option></select></div>
 <div class="col-md-3"><label class="form-label">Unit Price</label><input class="form-control" name="unit_price" type="number" step=".01" min=".01" value="<?= escape((string)$product['unit_price']) ?>" required></div>
 <div class="col-md-3"><label class="form-label">Cost Price</label><input class="form-control" name="cost_price" type="number" step=".01" min="0" value="<?= escape((string)$product['cost_price']) ?>" required></div>
 <div class="col-md-3"><label class="form-label">Stock</label><input class="form-control" name="stock_qty" type="number" min="0" value="<?= escape((string)$product['stock_qty']) ?>" required></div>

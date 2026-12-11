@@ -10,12 +10,23 @@ header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
 
 $navRole = $user['role'] ?? '';
+// Low-stock notifications for admins and staff: active products at or below their reorder level.
+$lowStock = [];
+if (in_array($navRole, ['owner', 'staff'], true)) {
+    try {
+        $lowStock = db()->query('SELECT product_id, product_name, stock_qty, reorder_level FROM products
+            WHERE is_active = 1 AND stock_qty <= reorder_level ORDER BY stock_qty ASC, product_name')->fetchAll();
+    } catch (Throwable $e) {
+        app_log('error', 'Low stock notification query failed', ['type' => get_class($e)]);
+    }
+}
 $current = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
-$navItem = function (string $path, string $icon, string $label) use ($current): string {
+$navItem = function (string $path, string $icon, string $label, int $count = 0) use ($current): string {
     $href = url($path);
     $isCurrent = $current === $href || (str_contains($path, '/') && $path !== 'modules/dashboard.php' && str_ends_with($path, '/index.php') && str_starts_with($current, dirname($href) . '/'));
     return '<a class="side-link' . ($isCurrent ? ' is-current' : '') . '" href="' . escape($href) . '"' . ($isCurrent ? ' aria-current="page"' : '') . '>'
-        . '<i class="bi ' . $icon . '" aria-hidden="true"></i><span>' . escape($label) . '</span></a>';
+        . '<i class="bi ' . $icon . '" aria-hidden="true"></i><span>' . escape($label) . '</span>'
+        . ($count > 0 ? '<span class="side-count">' . $count . '<span class="visually-hidden"> need restocking</span></span>' : '') . '</a>';
 };
 ?>
 <!doctype html>
@@ -58,7 +69,7 @@ $navItem = function (string $path, string $icon, string $label) use ($current): 
             <?php if ($navRole === 'owner'): ?>
               <?= $navItem('modules/reports/daily.php', 'bi-calendar-day', 'Daily report') ?>
             <?php endif; ?>
-            <?= $navItem('modules/reports/low_stock.php', 'bi-exclamation-circle', 'Low stock') ?>
+            <?= $navItem('modules/reports/low_stock.php', 'bi-exclamation-circle', 'Low stock', count($lowStock)) ?>
           </div>
           <?php if ($navRole === 'owner'): ?>
             <div class="side-group" role="group" aria-labelledby="navAdmin">
@@ -90,6 +101,29 @@ $navItem = function (string $path, string $icon, string $label) use ($current): 
   <div class="main-area">
     <header class="topbar">
       <button class="menu-btn" id="menuToggle" type="button" aria-controls="sidebar" aria-expanded="false"><i class="bi bi-list" aria-hidden="true"></i><span class="visually-hidden">Open menu</span></button>
+      <?php if ($user && in_array($navRole, ['owner', 'staff'], true)): $lowCount = count($lowStock); ?>
+        <details class="notify<?= $lowCount ? ' has-alerts' : '' ?>">
+          <summary aria-label="<?= $lowCount ? escape($lowCount . ' ' . ($lowCount === 1 ? 'product is' : 'products are') . ' low on stock') : 'No stock alerts' ?>">
+            <i class="bi bi-bell" aria-hidden="true"></i><?php if ($lowCount): ?><span class="notify-count" aria-hidden="true"><?= $lowCount ?></span><?php endif; ?>
+          </summary>
+          <div class="notify-panel">
+            <p class="notify-title"><?= $lowCount ? 'Running low' : 'No stock alerts' ?></p>
+            <?php if (!$lowCount): ?>
+              <p class="notify-empty">Every product is above its reorder level.</p>
+            <?php else: ?>
+              <ul>
+                <?php foreach ($lowStock as $item): ?>
+                  <li><span><?= escape($item['product_name']) ?></span><span class="chip chip-low"><?= (int)$item['stock_qty'] <= 0 ? 'Out of stock' : (int)$item['stock_qty'] . ' left' ?></span></li>
+                <?php endforeach; ?>
+              </ul>
+              <div class="notify-actions">
+                <?php if ($navRole === 'owner'): ?><a class="btn btn-sm btn-primary" href="<?= url('modules/restock/index.php') ?>">Receive restock</a><?php endif; ?>
+                <a class="btn btn-sm btn-outline-secondary" href="<?= url('modules/reports/low_stock.php') ?>">Low stock report</a>
+              </div>
+            <?php endif; ?>
+          </div>
+        </details>
+      <?php endif; ?>
       <?php if ($user): ?>
         <div class="who">
           <span class="who-name"><?= escape($user['full_name']) ?></span>
