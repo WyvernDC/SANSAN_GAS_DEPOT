@@ -1,8 +1,8 @@
-    </div>
-  </main>
+    </main>
+  </div>
 </div>
-<script src="/sansan-gas-depot/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-<script src="/sansan-gas-depot/assets/vendor/chartjs/chart.umd.min.js"></script>
-<script src="/sansan-gas-depot/assets/js/app.js"></script>
+<script src="<?= url('assets/vendor/bootstrap/bootstrap.bundle.min.js') ?>"></script>
+<script src="<?= asset('assets/js/app.js') ?>"></script>
+<?php if (!empty($pageScripts)) echo $pageScripts; ?>
 </body>
 </html>

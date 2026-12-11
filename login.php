@@ -4,12 +4,12 @@ require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/auth.php';
 
-header('X-Content-Type-Options: nosniff');
-header('X-Frame-Options: DENY');
-header('Referrer-Policy: strict-origin-when-cross-origin');
-header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+if (current_user()) {
+    redirect('modules/dashboard.php');
+}
 
 $error = '';
+$username = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         csrf_check();
@@ -18,78 +18,84 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $blockedUntil = (int)($_SESSION['login_blocked_until'] ?? 0);
         if ($blockedUntil > time()) {
             app_log('auth', 'Login blocked by rate limit', ['username' => $username]);
-            $error = 'Too many failed attempts. Please try again later.';
-        } elseif ($blockedUntil !== 0) {
-            unset($_SESSION['login_blocked_until'], $_SESSION['login_attempts']);
-            $blockedUntil = 0;
-        }
-        if ($blockedUntil <= time()) {
-        if ($username === '' || $password === '') {
-            app_log('auth', 'Login rejected: missing credentials', ['username' => $username]);
-            throw new RuntimeException('Enter your username and password.');
-        }
-        $attempts = (int)($_SESSION['login_attempts'] ?? 0);
-        $stmt = db()->prepare('SELECT user_id, username, password_hash, full_name, role, is_active FROM users WHERE username = ?');
-        $stmt->execute([$username]);
-        $user = $stmt->fetch();
-        if (!$user || (int)$user['is_active'] !== 1) {
-            $_SESSION['login_attempts'] = $attempts + 1;
-            if ($attempts + 1 >= 5) $_SESSION['login_blocked_until'] = time() + 900;
-            app_log('auth', 'Login failed', ['username' => $username, 'reason' => 'unknown_or_inactive']);
-            $error = 'Inactive account or invalid login.';
-        } elseif (!password_verify($password, $user['password_hash'])) {
-            $_SESSION['login_attempts'] = $attempts + 1;
-            if ($attempts + 1 >= 5) $_SESSION['login_blocked_until'] = time() + 900;
-            app_log('auth', 'Login failed', ['username' => $username, 'reason' => 'invalid_password']);
-            $error = 'Invalid username or password.';
+            $error = 'Too many failed attempts. Wait 15 minutes, then try again.';
         } else {
-            unset($_SESSION['login_attempts']);
-            app_log('auth', 'Login succeeded', ['user_id' => (int)$user['user_id'], 'username' => $username, 'role' => $user['role']]);
-            session_regenerate_id(true);
-            $_SESSION['user'] = [
-                'user_id' => (int)$user['user_id'],
-                'username' => $user['username'],
-                'full_name' => $user['full_name'],
-                'role' => $user['role'],
-            ];
-            header('Location: /sansan-gas-depot/index.php');
-            exit;
-        }
+            if ($blockedUntil !== 0) {
+                unset($_SESSION['login_blocked_until'], $_SESSION['login_attempts']);
+            }
+            if ($username === '' || $password === '') {
+                $error = 'Enter your username and password.';
+            } else {
+                $attempts = (int)($_SESSION['login_attempts'] ?? 0);
+                $stmt = db()->prepare('SELECT user_id, username, password_hash, full_name, role, is_active FROM users WHERE username = ?');
+                $stmt->execute([$username]);
+                $found = $stmt->fetch();
+                $validPassword = $found && password_verify($password, $found['password_hash']);
+                if (!$validPassword) {
+                    $_SESSION['login_attempts'] = $attempts + 1;
+                    if ($attempts + 1 >= 5) {
+                        $_SESSION['login_blocked_until'] = time() + 900;
+                    }
+                    app_log('auth', 'Login failed', ['username' => $username, 'reason' => $found ? 'invalid_password' : 'unknown_user']);
+                    log_activity('login_failed', 'Wrong username or password for "' . mb_substr($username, 0, 50) . '"', $found ? (int)$found['user_id'] : null);
+                    $error = 'That username and password don\'t match. Check them and try again.';
+                } elseif ((int)$found['is_active'] !== 1) {
+                    app_log('auth', 'Login failed', ['username' => $username, 'reason' => 'inactive']);
+                    log_activity('login_failed', 'Account is deactivated', (int)$found['user_id']);
+                    $error = 'This account is deactivated. Contact the depot to turn it back on.';
+                } else {
+                    unset($_SESSION['login_attempts']);
+                    session_regenerate_id(true);
+                    $_SESSION['user'] = [
+                        'user_id' => (int)$found['user_id'],
+                        'username' => $found['username'],
+                        'full_name' => $found['full_name'],
+                        'role' => $found['role'],
+                    ];
+                    app_log('auth', 'Login succeeded', ['user_id' => (int)$found['user_id'], 'username' => $username, 'role' => $found['role']]);
+                    log_activity('login', 'Signed in', (int)$found['user_id']);
+                    redirect('modules/dashboard.php');
+                }
+            }
         }
     } catch (Throwable $e) {
         app_log('error', 'Login exception', ['type' => get_class($e)]);
-        $error = 'Unable to log in. Please check your details and try again.';
+        $error = 'Sign in isn\'t working right now. Try again in a minute.';
     }
 }
-$config = app_config();
+
+$flashes = $_SESSION['flash'] ?? [];
+unset($_SESSION['flash']);
+$pageTitle = 'Sign in';
+$pageKind = 'auth';
+require __DIR__ . '/includes/public_header.php';
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login - <?= escape($config['business_name']) ?></title>
-  <link href="/sansan-gas-depot/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
-  <link href="/sansan-gas-depot/assets/css/app.css" rel="stylesheet">
-</head>
-<body class="login-page">
-  <div class="login-card card shadow">
-    <div class="card-body p-4">
-      <h4 class="text-center mb-3"><?= escape($config['business_name']) ?></h4>
-      <?php if ($error): ?><div class="alert alert-danger"><?= escape($error) ?></div><?php endif; ?>
-      <form method="post" class="needs-validation" novalidate>
-        <input type="hidden" name="csrf" value="<?= escape(csrf_token()) ?>">
-        <label class="form-label">Username</label>
-        <input class="form-control mb-3" name="username" required autocomplete="username">
-        <label class="form-label">Password</label>
-        <input class="form-control mb-3" type="password" name="password" required autocomplete="current-password">
-        <button class="btn btn-primary w-100">Login</button>
-        <a class="btn btn-link w-100 mt-2" href="register.php">Create Customer Account</a>
-        <a class="btn btn-link w-100" href="modules/inventory/index.php">View Products Without an Account</a>
-      </form>
-    </div>
+<div class="auth-main">
+  <div class="auth-panel">
+    <h1>Sign in</h1>
+    <p class="sub">Welcome back. Use your San-San username and password.</p>
+
+    <?php foreach ($flashes as $item): ?>
+      <div class="<?= $item['type'] === 'success' ? 'form-success' : 'form-error' ?>" role="status"><?= escape($item['message']) ?></div>
+    <?php endforeach; ?>
+    <?php if ($error): ?><div class="form-error" role="alert" id="formError"><?= escape($error) ?></div><?php endif; ?>
+
+    <form method="post" novalidate<?= $error ? ' aria-describedby="formError"' : '' ?>>
+      <input type="hidden" name="csrf" value="<?= escape(csrf_token()) ?>">
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" value="<?= escape($username) ?>" required autocomplete="username" autocapitalize="none" spellcheck="false" <?= $username === '' ? 'autofocus' : '' ?><?= $error ? ' aria-invalid="true"' : '' ?>>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="pw-wrap">
+          <input id="password" type="password" name="password" required autocomplete="current-password" <?= $username !== '' ? 'autofocus' : '' ?><?= $error ? ' aria-invalid="true"' : '' ?>>
+          <button type="button" class="pw-toggle" aria-controls="password" aria-pressed="false">Show</button>
+        </div>
+      </div>
+      <button class="btn-x flame" type="submit">Sign in</button>
+    </form>
+    <p class="auth-switch">New here? <a href="<?= url('register.php') ?>">Sign up</a></p>
   </div>
-  <script src="/sansan-gas-depot/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-  <script src="/sansan-gas-depot/assets/js/app.js"></script>
-</body>
-</html>
+</div>
+<?php require __DIR__ . '/includes/public_footer.php'; ?>

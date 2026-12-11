@@ -15,7 +15,7 @@ if ($id) {
 }
 require __DIR__ . '/../../includes/header.php';
 ?>
-<h4><?= $id ? 'Edit' : 'Add' ?> Product</h4>
+<h4><?= $id ? 'Edit' : 'Add' ?> product</h4>
 <form method="post" action="save.php" enctype="multipart/form-data" class="needs-validation card card-body" novalidate>
 <input type="hidden" name="csrf" value="<?= escape(csrf_token()) ?>"><input type="hidden" name="id" value="<?= $id ?>">
 <div class="row g-3">

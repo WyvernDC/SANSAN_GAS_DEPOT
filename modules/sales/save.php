@@ -15,6 +15,7 @@ try {
  $stmt->closeCursor();
  $out=$pdo->query('SELECT @sale_id AS sale_id,@message AS message')->fetch();
  if (empty($out['sale_id'])) throw new RuntimeException((string)$out['message']);
+ log_activity('sale','Sale #'.(int)$out['sale_id'].', qty '.$qty.', '.$method,(int)$user['user_id']);
  flash('success',(string)$out['message']);
  header('Location:receipt.php?id='.(int)$out['sale_id']); exit;
 } catch (Throwable $e) {

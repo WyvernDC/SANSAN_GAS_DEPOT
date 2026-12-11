@@ -7,7 +7,8 @@ $user=require_login();$pdo=db();set_app_user($pdo,(int)$user['user_id']);
 $id=(int)($_GET['id']??0);
 $stmt=$pdo->prepare("SELECT s.*,c.full_name AS customer,u.full_name AS cashier FROM sales s LEFT JOIN customers c ON c.customer_id=s.customer_id JOIN users u ON u.user_id=s.user_id WHERE s.sale_id=?");
 $stmt->execute([$id]);$sale=$stmt->fetch();
-if(!$sale){header('Location:/sansan-gas-depot/modules/ledger.php');exit;}
+// Members can only open receipts for their own orders.
+if(!$sale||($user['role']==='viewer'&&(int)$sale['user_id']!==(int)$user['user_id'])){redirect('modules/ledger.php');}
 $stmt=$pdo->prepare("SELECT si.*,p.product_name FROM sale_items si JOIN products p ON p.product_id=si.product_id WHERE si.sale_id=?");
 $stmt->execute([$id]);$items=$stmt->fetchAll();
 require __DIR__ . '/../../includes/header.php';

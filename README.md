@@ -10,13 +10,31 @@ Local PHP 8 + MariaDB/MySQL LPG sales and inventory system.
 
 ## Install
 
-1. Copy the project folder to `C:\xampp\htdocs\sansan-gas-depot`.
+1. Copy the project folder anywhere under `C:\xampp\htdocs\` (any folder name works; links are built from the folder's location, or set `base_url` in `config/config.php`).
 2. Start Apache and MySQL in XAMPP.
-3. Open `http://localhost/sansan-gas-depot/install.php`.
+3. Open `http://localhost/<your-folder>/install.php`.
 4. Enter database credentials and business settings, then run the installer.
-5. Delete `install.php` after a successful installation.
+
+The installer locks itself once `config/config.php` exists: opening it again shows "Already installed" and changes nothing. To reinstall, delete `config/config.php` first. Pointing it at an existing database keeps that data and its passwords; it only adds missing tables.
+
+Upgrading an existing database by hand: run `database/activity_logs.sql` once to add the activity log table, and `database/product_images.sql` to attach the placeholder product photos.
 
 For manual setup, copy `config/config.sample.php` to `config/config.php`, set the values, create/import `database/schema.sql`, then import `database/seed.sql`.
+
+## Pages
+
+| Page | Who |
+|---|---|
+| Landing page: today's prices, about, the depot (hours, open or closed), gas safety, questions, contact support (`index.php`) | Everyone |
+| Sign in / sign up | Everyone |
+| My orders: a member's own orders and receipts (`modules/ledger.php`) | Members |
+| Dashboard: depot figures and 30-day sales graph, or a member's own orders and spending | Signed in |
+| Members: search, add, edit, activate/deactivate (`modules/users/`) | Admin (owner) |
+| Activity log: logins, sales, voids, restocks, member changes (`modules/activity/`) | Admin sees all; members see their own |
+
+Landing page text (tagline, intro, hours, hotline, address, email) can be changed in `config/config.php` under a `landing` array. Set `open_hour` and `close_hour` (24-hour) for the open/closed sign in the header.
+
+Product photos live in `assets/img/products/`. The ones shipped are placeholders; upload your own per product in Products and stock > Edit.
 
 ## Default logins
 

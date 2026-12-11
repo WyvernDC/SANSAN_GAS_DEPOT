@@ -4,13 +4,14 @@ require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/auth.php';
 
-header('X-Content-Type-Options: nosniff');
-header('X-Frame-Options: DENY');
-header('Referrer-Policy: strict-origin-when-cross-origin');
-header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+if (current_user()) {
+    redirect('modules/dashboard.php');
+}
 
 $error = '';
-$success = '';
+$errorField = '';
+$fullName = '';
+$username = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
@@ -20,76 +21,88 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = (string)($_POST['password'] ?? '');
         $confirm = (string)($_POST['confirm_password'] ?? '');
 
-        if ($fullName === '' || $username === '' || $password === '') {
-            throw new RuntimeException('Complete all required fields.');
+        if ($fullName === '') {
+            $errorField = 'full_name';
+            throw new RuntimeException('Enter your full name.');
         }
         if (!preg_match('/^[A-Za-z0-9_.-]{3,50}$/', $username)) {
-            throw new RuntimeException('Username must be 3-50 characters using letters, numbers, dots, underscores, or hyphens.');
+            $errorField = 'username';
+            throw new RuntimeException('Choose a username of 3 to 50 letters, numbers, dots, dashes or underscores.');
         }
         if (strlen($password) < 8) {
-            throw new RuntimeException('Password must be at least 8 characters.');
+            $errorField = 'password';
+            throw new RuntimeException('Use a password with at least 8 characters.');
         }
         if (!hash_equals($password, $confirm)) {
-            throw new RuntimeException('Passwords do not match.');
+            $errorField = 'confirm_password';
+            throw new RuntimeException('The two passwords don\'t match. Type them again.');
         }
 
         $pdo = db();
         $check = $pdo->prepare('SELECT user_id FROM users WHERE username = ?');
         $check->execute([$username]);
         if ($check->fetch()) {
+            $errorField = 'username';
             app_log('auth', 'Customer registration rejected: duplicate username', ['username' => $username]);
-            throw new RuntimeException('That username is already in use.');
+            throw new RuntimeException('That username is taken. Try another one.');
         }
 
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $insert = $pdo->prepare('INSERT INTO users (username, password_hash, full_name, role, is_active) VALUES (?, ?, ?, ?, 1)');
-        $insert->execute([$username, $hash, $fullName, 'viewer']);
+        $insert->execute([$username, $hash, mb_substr($fullName, 0, 100), 'viewer']);
         $userId = (int)$pdo->lastInsertId();
         app_log('auth', 'Customer account registered', ['user_id' => $userId, 'username' => $username]);
-        flash('success', 'Account created. You can now log in.');
-        header('Location: login.php');
-        exit;
+        log_activity('register', 'Created a member account', $userId);
+        flash('success', 'Account created. Sign in with your new username and password.');
+        redirect('login.php');
     } catch (Throwable $e) {
-        app_log('error', 'Customer registration exception', ['type' => get_class($e)]);
-        $error = $e instanceof RuntimeException
+        if (!$e instanceof RuntimeException) {
+            app_log('error', 'Customer registration exception', ['type' => get_class($e)]);
+        }
+        $error = $e instanceof RuntimeException && !$e instanceof PDOException
             ? $e->getMessage()
-            : 'Unable to create the account. Please try again.';
+            : 'Your account couldn\'t be created right now. Try again in a minute.';
     }
 }
 
-$config = app_config();
+$invalid = fn(string $field): string => $errorField === $field ? ' aria-invalid="true" aria-describedby="formError"' : '';
+$pageTitle = 'Sign up';
+$pageKind = 'auth';
+require __DIR__ . '/includes/public_header.php';
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Create Account - <?= escape($config['business_name']) ?></title>
-  <link href="/sansan-gas-depot/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
-  <link href="/sansan-gas-depot/assets/css/app.css" rel="stylesheet">
-</head>
-<body class="login-page">
-  <div class="login-card card shadow">
-    <div class="card-body p-4">
-      <h4 class="text-center mb-3">Create Customer Account</h4>
-      <?php if ($error): ?><div class="alert alert-danger"><?= escape($error) ?></div><?php endif; ?>
-      <form method="post" class="needs-validation" novalidate>
-        <input type="hidden" name="csrf" value="<?= escape(csrf_token()) ?>">
-        <label class="form-label">Full Name</label>
-        <input class="form-control mb-3" name="full_name" maxlength="100" required>
-        <label class="form-label">Username</label>
-        <input class="form-control mb-3" name="username" maxlength="50" pattern="[A-Za-z0-9_.-]{3,50}" required autocomplete="username">
-        <label class="form-label">Password</label>
-        <input class="form-control mb-3" type="password" name="password" minlength="8" required autocomplete="new-password">
-        <label class="form-label">Confirm Password</label>
-        <input class="form-control mb-3" type="password" name="confirm_password" minlength="8" required autocomplete="new-password">
-        <button class="btn btn-primary w-100">Create Account</button>
-        <a class="btn btn-link w-100 mt-2" href="login.php">Back to Login</a>
-        <a class="btn btn-link w-100" href="modules/inventory/index.php">View Products Without an Account</a>
-      </form>
-    </div>
+<div class="auth-main">
+  <div class="auth-panel">
+    <h1>Sign up</h1>
+    <p class="sub">A member account lets you record orders, print receipts and see your purchase history.</p>
+
+    <?php if ($error): ?><div class="form-error" role="alert" id="formError"><?= escape($error) ?></div><?php endif; ?>
+
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf" value="<?= escape(csrf_token()) ?>">
+      <div class="field">
+        <label for="full_name">Full name</label>
+        <input id="full_name" name="full_name" value="<?= escape($fullName) ?>" maxlength="100" required autocomplete="name"<?= $invalid('full_name') ?> <?= $error === '' ? 'autofocus' : '' ?>>
+      </div>
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" value="<?= escape($username) ?>" maxlength="50" pattern="[A-Za-z0-9_.\-]{3,50}" required autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="usernameHint"<?= $invalid('username') ?>>
+        <span class="hint" id="usernameHint">3 to 50 letters, numbers, dots, dashes or underscores.</span>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="pw-wrap">
+          <input id="password" type="password" name="password" minlength="8" required autocomplete="new-password"<?= $invalid('password') ?>>
+          <button type="button" class="pw-toggle" aria-controls="password" aria-pressed="false">Show</button>
+        </div>
+        <span class="hint">At least 8 characters.</span>
+      </div>
+      <div class="field">
+        <label for="confirm_password">Type the password again</label>
+        <input id="confirm_password" type="password" name="confirm_password" minlength="8" required autocomplete="new-password"<?= $invalid('confirm_password') ?>>
+      </div>
+      <button class="btn-x flame" type="submit">Create account</button>
+    </form>
+    <p class="auth-switch">Already have an account? <a href="<?= url('login.php') ?>">Sign in</a></p>
   </div>
-  <script src="/sansan-gas-depot/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-  <script src="/sansan-gas-depot/assets/js/app.js"></script>
-</body>
-</html>
+</div>
+<?php require __DIR__ . '/includes/public_footer.php'; ?>

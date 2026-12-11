@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-session_start();
+require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/auth.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -17,6 +17,7 @@ try {
 $user = current_user();
 if ($user) {
     app_log('auth', 'Logout', ['user_id' => (int)$user['user_id'], 'username' => $user['username']]);
+    log_activity('logout', 'Signed out', (int)$user['user_id']);
 }
 $_SESSION = [];
 if (ini_get('session.use_cookies')) {
@@ -24,5 +25,5 @@ if (ini_get('session.use_cookies')) {
     setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
 }
 session_destroy();
-header('Location: /sansan-gas-depot/login.php');
+redirect('login.php');
 exit;

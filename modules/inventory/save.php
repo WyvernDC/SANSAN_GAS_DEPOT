@@ -38,6 +38,7 @@ try {
         $sql='INSERT INTO products (sku,product_name,size_kg,product_type,unit_price,cost_price,stock_qty,reorder_level,image_path) VALUES (?,?,?,?,?,?,?,?,?)';
         $stmt=$pdo->prepare($sql);$stmt->execute([$data['sku'],$data['product_name'],$data['size_kg'],$data['product_type'],$data['unit_price'],$data['cost_price'],$data['stock_qty'],$data['reorder_level'],$imagePath]);
     }
-    flash('success','Product saved successfully.');
+    log_activity('product_save',($id?'Updated ':'Added ').$data['product_name'].' ('.$data['sku'].')',(int)$user['user_id']);
+    flash('success','Product saved.');
 } catch (Throwable $e) { flash('danger','Unable to save the product. Check the details and try again.'); }
 header('Location:index.php'); exit;

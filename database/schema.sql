@@ -182,6 +182,23 @@ CREATE TABLE audit_logs (
   INDEX idx_audit_date  (changed_at)
 ) ENGINE=InnoDB;
 
+-- ---------------------------------------------------------------------
+-- ACTIVITY LOGS (app-level: logins, sales, member changes)
+-- ---------------------------------------------------------------------
+CREATE TABLE activity_logs (
+  log_id     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id    INT UNSIGNED NULL,
+  action     VARCHAR(40)  NOT NULL,
+  details    VARCHAR(255) NOT NULL DEFAULT '',
+  ip         VARCHAR(45)  NULL,
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_activity_user FOREIGN KEY (user_id)
+    REFERENCES users(user_id) ON DELETE SET NULL ON UPDATE CASCADE,
+  INDEX idx_activity_user_date (user_id, created_at),
+  INDEX idx_activity_action (action),
+  INDEX idx_activity_date (created_at)
+) ENGINE=InnoDB;
+
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------

@@ -587,21 +587,20 @@ DELIMITER ;
 --                          SAMPLE DATA
 -- =====================================================================
 
--- NOTE: password_hash values below are placeholders. Run install.php
--- (or tools/make_hash.php) to generate real bcrypt hashes for the
--- default password "Sansan@123".
+-- NOTE: every sample account below uses the default password "Sansan@123".
+-- Change it after first log in (Admin > Members > Edit).
 
 INSERT INTO users (username, password_hash, full_name, role, is_active) VALUES
-('owner',   '$2y$10$REPLACE_WITH_HASH', 'Sansan Dela Cruz',  'owner',  1),
-('staff1',  '$2y$10$REPLACE_WITH_HASH', 'Maria Santos',      'staff',  1),
-('staff2',  '$2y$10$REPLACE_WITH_HASH', 'Jose Ramirez',      'staff',  1),
-('staff3',  '$2y$10$REPLACE_WITH_HASH', 'Liza Fernandez',    'staff',  1),
-('staff4',  '$2y$10$REPLACE_WITH_HASH', 'Mark Villanueva',   'staff',  1),
-('viewer1', '$2y$10$REPLACE_WITH_HASH', 'Ana Reyes',         'viewer', 1),
-('viewer2', '$2y$10$REPLACE_WITH_HASH', 'Pedro Cruz',        'viewer', 1),
-('viewer3', '$2y$10$REPLACE_WITH_HASH', 'Rosa Lim',          'viewer', 1),
-('viewer4', '$2y$10$REPLACE_WITH_HASH', 'Carlo Bautista',    'viewer', 1),
-('viewer5', '$2y$10$REPLACE_WITH_HASH', 'Grace Domingo',     'viewer', 0);
+('owner',   '$2y$10$HnX6ZDk2/7T9gVK0p.PFgOr/93oAWBtWVx5Ln25Y2RgV/reX.kqPu', 'Sansan Dela Cruz',  'owner',  1),
+('staff1',  '$2y$10$HnX6ZDk2/7T9gVK0p.PFgOr/93oAWBtWVx5Ln25Y2RgV/reX.kqPu', 'Maria Santos',      'staff',  1),
+('staff2',  '$2y$10$HnX6ZDk2/7T9gVK0p.PFgOr/93oAWBtWVx5Ln25Y2RgV/reX.kqPu', 'Jose Ramirez',      'staff',  1),
+('staff3',  '$2y$10$HnX6ZDk2/7T9gVK0p.PFgOr/93oAWBtWVx5Ln25Y2RgV/reX.kqPu', 'Liza Fernandez',    'staff',  1),
+('staff4',  '$2y$10$HnX6ZDk2/7T9gVK0p.PFgOr/93oAWBtWVx5Ln25Y2RgV/reX.kqPu', 'Mark Villanueva',   'staff',  1),
+('viewer1', '$2y$10$HnX6ZDk2/7T9gVK0p.PFgOr/93oAWBtWVx5Ln25Y2RgV/reX.kqPu', 'Ana Reyes',         'viewer', 1),
+('viewer2', '$2y$10$HnX6ZDk2/7T9gVK0p.PFgOr/93oAWBtWVx5Ln25Y2RgV/reX.kqPu', 'Pedro Cruz',        'viewer', 1),
+('viewer3', '$2y$10$HnX6ZDk2/7T9gVK0p.PFgOr/93oAWBtWVx5Ln25Y2RgV/reX.kqPu', 'Rosa Lim',          'viewer', 1),
+('viewer4', '$2y$10$HnX6ZDk2/7T9gVK0p.PFgOr/93oAWBtWVx5Ln25Y2RgV/reX.kqPu', 'Carlo Bautista',    'viewer', 1),
+('viewer5', '$2y$10$HnX6ZDk2/7T9gVK0p.PFgOr/93oAWBtWVx5Ln25Y2RgV/reX.kqPu', 'Grace Domingo',     'viewer', 0);
 
 INSERT INTO customers (full_name, phone, address, customer_type) VALUES
 ('Walk-in Customer',      NULL,           NULL,                       'walk_in'),

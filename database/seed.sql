@@ -1,8 +1,9 @@
 USE sansan_gas_depot;
 
+-- Both accounts use the default password "Sansan@123". Change it after first log in.
 INSERT INTO users (username, password_hash, full_name, role, is_active) VALUES
-('owner', '$2y$10$REPLACE_WITH_HASH', 'Sansan Dela Cruz', 'owner', 1),
-('customer', '$2y$10$REPLACE_WITH_HASH', 'Walk-in Customer', 'viewer', 1);
+('owner', '$2y$10$HnX6ZDk2/7T9gVK0p.PFgOr/93oAWBtWVx5Ln25Y2RgV/reX.kqPu', 'Sansan Dela Cruz', 'owner', 1),
+('customer', '$2y$10$HnX6ZDk2/7T9gVK0p.PFgOr/93oAWBtWVx5Ln25Y2RgV/reX.kqPu', 'Walk-in Customer', 'viewer', 1);
 
 INSERT INTO customers (full_name, phone, address, customer_type) VALUES
 ('Walk-in Customer', NULL, NULL, 'walk_in'),
@@ -40,3 +41,13 @@ INSERT INTO products
 ('ACC-HOSE-01', 'Rubber Hose 1.5m', 0.00, 'accessory', 180.00, 120.00, 40, 10, 'assets/img/placeholder.png'),
 ('ACC-CLMP-01', 'Hose Clamp (pair)', 0.00, 'accessory', 45.00, 25.00, 60, 15, 'assets/img/placeholder.png'),
 ('ACC-STND-01', 'Gas Stove Single Burner', 0.00, 'accessory', 899.00, 700.00, 4, 5, 'assets/img/placeholder.png');
+
+-- Placeholder product photos (replace through Products and stock > Edit).
+-- Safe to run more than once.
+UPDATE products SET image_path = 'assets/img/products/petron-7kg.jpg'
+  WHERE product_type IN ('refill', 'new_tank')
+    AND (image_path IS NULL OR image_path = '' OR image_path = 'assets/img/placeholder.png');
+
+UPDATE products SET image_path = 'assets/img/products/petron-2-7kg-burner.jpg'
+  WHERE sku = 'ACC-STND-01'
+    AND (image_path IS NULL OR image_path = '' OR image_path = 'assets/img/placeholder.png');

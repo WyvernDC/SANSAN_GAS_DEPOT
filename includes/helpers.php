@@ -15,12 +15,113 @@ function money(float|int|string $amount): string {
     return $symbol . number_format((float)$amount, 2, '.', ',');
 }
 
+/**
+ * Web path of the project folder, e.g. "/SANSAN_GAS_DEPOT".
+ * Uses config 'base_url' when set; otherwise works it out from where the
+ * project sits under the web root, so renaming the folder doesn't break links.
+ */
+function base_path(): string {
+    static $base = null;
+    if ($base !== null) {
+        return $base;
+    }
+    $configured = app_config()['base_url'] ?? null;
+    if (is_string($configured) && $configured !== '') {
+        return $base = rtrim($configured, '/');
+    }
+    $root = str_replace('\\', '/', (string)realpath(dirname(__DIR__)));
+    $docRoot = str_replace('\\', '/', (string)realpath($_SERVER['DOCUMENT_ROOT'] ?? ''));
+    if ($docRoot !== '' && stripos($root, $docRoot) === 0) {
+        $base = substr($root, strlen($docRoot));
+    } else {
+        $base = '/' . basename($root);
+    }
+    return $base = '/' . trim($base, '/');
+}
+
+function url(string $path = ''): string {
+    $base = base_path();
+    $path = ltrim($path, '/');
+    return ($base === '/' ? '' : $base) . '/' . $path;
+}
+
+function redirect(string $path): never {
+    header('Location: ' . url($path));
+    exit;
+}
+
 function img_or_placeholder(?string $path): string {
     $path = trim((string)$path);
     if ($path === '' || !is_file(dirname(__DIR__) . '/' . ltrim($path, '/'))) {
-        return '/sansan-gas-depot/assets/img/placeholder.png';
+        return url('assets/img/placeholder.png');
     }
-    return '/sansan-gas-depot/' . ltrim($path, '/');
+    return url($path);
+}
+
+function is_admin(?array $user): bool {
+    return ($user['role'] ?? '') === 'owner';
+}
+
+function role_label(string $role): string {
+    return ['owner' => 'Admin', 'staff' => 'Staff', 'viewer' => 'Member'][$role] ?? ucfirst($role);
+}
+
+/** Human labels for activity_logs.action values. */
+function activity_label(string $action): string {
+    $labels = [
+        'login' => 'Logged in',
+        'login_failed' => 'Failed log in',
+        'logout' => 'Logged out',
+        'register' => 'Created an account',
+        'sale' => 'Recorded a sale',
+        'sale_void' => 'Voided a sale',
+        'restock' => 'Received a restock',
+        'product_save' => 'Saved a product',
+        'product_remove' => 'Removed a product',
+        'member_create' => 'Added a member',
+        'member_update' => 'Edited a member',
+        'member_activate' => 'Activated a member',
+        'member_deactivate' => 'Deactivated a member',
+    ];
+    return $labels[$action] ?? ucfirst(str_replace('_', ' ', $action));
+}
+
+/**
+ * Record an activity for the activity log page. Never breaks the request:
+ * if the database write fails, it still lands in logs/app.log.
+ */
+function log_activity(string $action, string $details = '', ?int $userId = null): void {
+    if ($userId === null) {
+        $userId = isset($_SESSION['user']['user_id']) ? (int)$_SESSION['user']['user_id'] : null;
+    }
+    $details = mb_substr(preg_replace('/[\r\n]+/', ' ', $details) ?? '', 0, 255);
+    try {
+        if (function_exists('db')) {
+            $stmt = db()->prepare('INSERT INTO activity_logs (user_id, action, details, ip) VALUES (?, ?, ?, ?)');
+            $stmt->execute([$userId ?: null, $action, $details, $_SERVER['REMOTE_ADDR'] ?? null]);
+        }
+    } catch (Throwable $e) {
+        app_log('error', 'Activity log write failed', ['action' => $action]);
+    }
+    app_log('info', 'Activity: ' . $action, ['user_id' => $userId, 'details' => $details]);
+}
+
+/** Editable public content for the landing page. Override any key in config.php under 'landing'. */
+function landing_content(): array {
+    $defaults = [
+        'tagline' => 'Refill, swap or buy a new tank.',
+        'intro' => 'San-San Gas Depot keeps your kitchen, carinderia or bakery cooking. Bring your empty cylinder for a refill, swap it for a full one, or pick up a new tank with a regulator and hose.',
+        'hours' => 'Open daily, 7:00 am to 7:00 pm',
+        'hotline' => '0917 000 0000',
+        'address' => 'Poblacion, San Roque',
+        'email' => 'hello@sansangas.ph',
+    ];
+    $custom = app_config()['landing'] ?? [];
+    return array_merge($defaults, is_array($custom) ? $custom : []);
+}
+
+function product_type_label(string $type): string {
+    return ['refill' => 'Refill', 'new_tank' => 'New tank', 'accessory' => 'Accessory'][$type] ?? $type;
 }
 
 function csrf_token(): string {
