@@ -80,12 +80,10 @@ if ($locked) {
             $server->exec('USE `' . $db . '`');
             $hasUsers = (int)$server->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = " . $server->quote($db) . " AND table_name = 'users'")->fetchColumn();
             if ($hasUsers === 0) {
-                // New database: tables, routines, then the starter data (its accounts use the README's default password).
+                // New database: tables, routines and starter data (accounts use the README's default password).
                 install_run_sql($server, __DIR__ . '/database/schema.sql');
-                install_run_sql($server, __DIR__ . '/database/seed.sql');
             }
             // Existing databases keep their data and passwords; only missing tables are added.
-            install_run_sql($server, __DIR__ . '/database/activity_logs.sql');
             install_run_sql($server, __DIR__ . '/database/upgrade.sql');
 
             $config = "<?php\ndeclare(strict_types=1);\n\nreturn [\n"
