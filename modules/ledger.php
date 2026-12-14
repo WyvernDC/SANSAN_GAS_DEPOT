@@ -20,8 +20,8 @@ $q = trim((string)($_GET['q'] ?? ''));
 $where = 'sold_at >= ? AND sold_at <= ?';
 $params = [$from . ' 00:00:00', $to . ' 23:59:59'];
 if ($isMember) {
-    $where .= ' AND sale_id IN (SELECT sale_id FROM sales WHERE user_id = ?)';
-    $params[] = (int)$user['user_id'];
+    $where .= ' AND sale_id IN (SELECT sale_id FROM sales WHERE customer_id = ?)';
+    $params[] = member_customer_id($pdo, (int)$user['user_id'], $user['full_name']);
 }
 if ($q !== '') {
     $like = '%' . $q . '%';
@@ -43,7 +43,6 @@ require __DIR__ . '/../includes/header.php';
     <p><?= $isMember ? 'Every order recorded on your account, with receipts.' : 'Every item sold, with a running total of completed sales.' ?></p>
   </div>
   <div class="actions">
-    <?php if ($isMember): ?><a class="btn btn-primary" href="<?= url('modules/sales/pos.php') ?>">Record an order</a><?php endif; ?>
     <a class="btn btn-outline-secondary" href="<?= escape($csv) ?>">Download CSV</a>
   </div>
 </div>
@@ -56,7 +55,7 @@ require __DIR__ . '/../includes/header.php';
 </form>
 
 <?php if (!$rows): ?>
-  <p class="notice"><?= $isMember ? 'No orders in these dates.' : 'No sales in these dates.' ?> Try a wider date range<?= $isMember ? ', or <a href="' . url('modules/sales/pos.php') . '">record an order</a>' : '' ?>.</p>
+  <p class="notice"><?= $isMember ? 'No orders in these dates.' : 'No sales in these dates.' ?> Try a wider date range.</p>
 <?php else: ?>
 <div class="table-responsive"><table class="table table-bordered table-hover">
   <thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><?php if (!$isMember): ?><th>Cashier</th><?php endif; ?><th>Product</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Line total</th><th>Payment</th><th>Status</th><th class="num">Running total</th><?php if ($isOwner): ?><th><span class="visually-hidden">Actions</span></th><?php endif; ?></tr></thead>

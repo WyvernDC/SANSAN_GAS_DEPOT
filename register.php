@@ -52,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $insert->execute([$username, $hash, mb_substr($fullName, 0, 100), 'viewer']);
         $userId = (int)$pdo->lastInsertId();
         app_log('auth', 'Customer account registered', ['user_id' => $userId, 'username' => $username]);
+        member_customer_id($pdo, $userId, $fullName); // so the admin can sell to this member at the POS
         log_activity('register', 'Created a member account', $userId);
         flash('success', 'Account created. Sign in with your new username and password.');
         redirect('login.php');
@@ -73,7 +74,7 @@ require __DIR__ . '/includes/public_header.php';
 <div class="auth-main">
   <div class="auth-panel">
     <h1>Sign up</h1>
-    <p class="sub">A member account lets you record orders, print receipts and see your purchase history.</p>
+    <p class="sub">A member account lets you see your orders, print receipts and track your purchase history.</p>
 
     <?php if ($error): ?><div class="form-error" role="alert" id="formError"><?= escape($error) ?></div><?php endif; ?>
 

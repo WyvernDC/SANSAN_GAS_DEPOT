@@ -106,6 +106,22 @@ function log_activity(string $action, string $details = '', ?int $userId = null)
     app_log('info', 'Activity: ' . $action, ['user_id' => $userId, 'details' => $details]);
 }
 
+/**
+ * The customer record linked to a member account, created on first use.
+ * Sales the admin records for this customer at the POS are the member's orders.
+ */
+function member_customer_id(PDO $pdo, int $userId, string $fullName): int {
+    $stmt = $pdo->prepare('SELECT customer_id FROM customers WHERE user_id = ?');
+    $stmt->execute([$userId]);
+    $id = $stmt->fetchColumn();
+    if ($id !== false) {
+        return (int)$id;
+    }
+    $insert = $pdo->prepare("INSERT INTO customers (full_name, customer_type, user_id) VALUES (?, 'regular', ?)");
+    $insert->execute([mb_substr($fullName, 0, 100), $userId]);
+    return (int)$pdo->lastInsertId();
+}
+
 /** Editable public content for the landing page. Override any key in config.php under 'landing'. */
 function landing_content(): array {
     $defaults = [

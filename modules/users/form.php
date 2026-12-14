@@ -24,7 +24,7 @@ require __DIR__ . '/../../includes/header.php';
 <div class="page-head">
   <div>
     <h1><?= $id ? 'Edit ' . escape($row['full_name']) : 'Add a member' ?></h1>
-    <p><?= $id ? 'Change their details, role or password.' : 'Members can log in, record orders and see their own history. Admins manage everything.' ?></p>
+    <p><?= $id ? 'Change their details, role or password.' : 'Members can sign in to see their own orders, receipts and history. Admins manage everything.' ?></p>
   </div>
 </div>
 <form method="post" action="save.php" class="needs-validation card card-body" novalidate style="max-width: 760px">

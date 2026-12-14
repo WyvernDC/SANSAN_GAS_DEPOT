@@ -8,6 +8,7 @@ $pdo = db();
 set_app_user($pdo, (int)$user['user_id']);
 $uid = (int)$user['user_id'];
 $isMember = $user['role'] === 'viewer';
+$cid = $isMember ? member_customer_id($pdo, $uid, $user['full_name']) : 0;
 
 // 30-day series. Depot totals use fn_get_daily_total(); members see only their own sales.
 $days = [];
@@ -21,23 +22,23 @@ $counts = array_fill_keys($days, 0);
 
 if ($isMember) {
     $stmt = $pdo->prepare("SELECT DATE(sale_date) d, SUM(total_amount) t, COUNT(*) c FROM sales
-        WHERE user_id = ? AND status = 'completed' AND sale_date >= ? GROUP BY DATE(sale_date)");
-    $stmt->execute([$uid, $from]);
+        WHERE customer_id = ? AND status = 'completed' AND sale_date >= ? GROUP BY DATE(sale_date)");
+    $stmt->execute([$cid, $from]);
     foreach ($stmt->fetchAll() as $r) {
         $totals[$r['d']] = (float)$r['t'];
         $counts[$r['d']] = (int)$r['c'];
     }
     $month = $pdo->prepare("SELECT COALESCE(SUM(total_amount),0) t, COUNT(*) c FROM sales
-        WHERE user_id = ? AND status = 'completed' AND sale_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01')");
-    $month->execute([$uid]);
+        WHERE customer_id = ? AND status = 'completed' AND sale_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01')");
+    $month->execute([$cid]);
     $monthRow = $month->fetch();
-    $last = $pdo->prepare("SELECT MAX(sale_date) FROM sales WHERE user_id = ? AND status = 'completed'");
-    $last->execute([$uid]);
+    $last = $pdo->prepare("SELECT MAX(sale_date) FROM sales WHERE customer_id = ? AND status = 'completed'");
+    $last->execute([$cid]);
     $lastOrder = $last->fetchColumn();
     $recent = $pdo->prepare("SELECT s.sale_id, s.invoice_no, s.sale_date, s.total_amount, s.status,
         (SELECT GROUP_CONCAT(p.product_name SEPARATOR ', ') FROM sale_items si JOIN products p ON p.product_id = si.product_id WHERE si.sale_id = s.sale_id) AS items
-        FROM sales s WHERE s.user_id = ? ORDER BY s.sale_date DESC LIMIT 6");
-    $recent->execute([$uid]);
+        FROM sales s WHERE s.customer_id = ? ORDER BY s.sale_date DESC LIMIT 6");
+    $recent->execute([$cid]);
     $recentSales = $recent->fetchAll();
     $prices = $pdo->query("SELECT product_name, unit_price, stock_qty, reorder_level FROM products
         WHERE is_active = 1 ORDER BY FIELD(product_type,'refill','new_tank','accessory'), size_kg LIMIT 6")->fetchAll();
@@ -85,8 +86,8 @@ require __DIR__ . '/../includes/header.php';
     <p><?= $isMember ? 'Your orders and spending at San-San Gas Depot.' : escape(date('l, F j, Y')) ?></p>
   </div>
   <div class="actions">
-    <?php if (in_array($user['role'], ['owner', 'viewer'], true)): ?>
-      <a class="btn btn-primary" href="<?= url('modules/sales/pos.php') ?>"><i class="bi bi-cart-plus" aria-hidden="true"></i> <?= $isMember ? 'Record an order' : 'New sale' ?></a>
+    <?php if ($user['role'] === 'owner'): ?>
+      <a class="btn btn-primary" href="<?= url('modules/sales/pos.php') ?>"><i class="bi bi-cart-plus" aria-hidden="true"></i> New sale</a>
     <?php endif; ?>
     <?php if ($user['role'] === 'owner'): ?>
       <a class="btn btn-outline-primary" href="<?= url('modules/reports/daily.php') ?>">Daily report</a>
@@ -150,7 +151,7 @@ require __DIR__ . '/../includes/header.php';
       <a href="<?= url('modules/ledger.php') ?>"><?= $isMember ? 'All my orders' : 'Sales ledger' ?></a>
     </div>
     <?php if (!$recentSales): ?>
-      <p class="empty"><?= $isMember ? 'You haven\'t recorded an order yet.' : 'No sales recorded yet.' ?> <a href="<?= url('modules/sales/pos.php') ?>"><?= $isMember ? 'Record your first order' : 'Record a sale' ?></a></p>
+      <p class="empty"><?php if ($isMember): ?>No orders on your account yet.<?php else: ?>No sales recorded yet.<?php if ($user['role'] === 'owner'): ?> <a href="<?= url('modules/sales/pos.php') ?>">Record a sale</a><?php endif; ?><?php endif; ?></p>
     <?php else: ?>
       <ul class="list-plain">
         <?php foreach ($recentSales as $s): ?>

@@ -30,28 +30,29 @@ if (empty($_SESSION['install_csrf'])) {
 function install_run_sql(PDO $pdo, string $file): void {
     $sql = (string)file_get_contents($file);
     $sql = preg_replace('/^\xEF\xBB\xBF/', '', $sql); // byte-order mark
-    $sql = preg_replace('/^\s*DROP DATABASE IF EXISTS\s+[^;]+;\s*/mi', '', $sql);
-    $sql = preg_replace('/^\s*CREATE DATABASE[^;]+;\s*/mi', '', $sql);
-    $sql = preg_replace('/^\s*USE\s+[^;]+;\s*/mi', '', $sql);
-    $sql = str_replace(['DELIMITER $$', 'DELIMITER ;'], '', $sql);
-    $parts = explode('$$', $sql);
-    foreach (array_filter(array_map('trim', explode(';', $parts[0]))) as $statement) {
-        $pdo->exec($statement);
-    }
-    // Routines and triggers are separated by $$; any plain statements after the last one are split on ;
-    $last = count($parts) - 1;
-    for ($i = 1; $i <= $last; $i++) {
-        $chunk = trim($parts[$i]);
-        if ($chunk === '') {
+    // Read line by line, honouring DELIMITER changes so routine bodies with ; stay whole.
+    $delimiter = ';';
+    $buffer = '';
+    foreach (preg_split('/\r?\n/', $sql) as $line) {
+        $trimmed = trim($line);
+        if (preg_match('/^DELIMITER\s+(\S+)$/i', $trimmed, $m)) {
+            $delimiter = $m[1];
             continue;
         }
-        if ($i === $last) {
-            foreach (array_filter(array_map('trim', explode(';', $chunk))) as $statement) {
-                $pdo->exec($statement);
-            }
-        } else {
-            $pdo->exec($chunk);
+        if ($buffer === '' && ($trimmed === '' || str_starts_with($trimmed, '--'))) {
+            continue; // blank and comment lines between statements
         }
+        $buffer .= $line . "\n";
+        if (!str_ends_with(rtrim($line), $delimiter)) {
+            continue;
+        }
+        $statement = trim(substr(rtrim($buffer), 0, -strlen($delimiter)));
+        $buffer = '';
+        // The installer picks the database itself, so skip the files' own DROP/CREATE DATABASE and USE.
+        if ($statement === '' || preg_match('/^(DROP\s+DATABASE|CREATE\s+DATABASE|USE)\b/i', $statement)) {
+            continue;
+        }
+        $pdo->exec($statement);
     }
 }
 
@@ -85,6 +86,7 @@ if ($locked) {
             }
             // Existing databases keep their data and passwords; only missing tables are added.
             install_run_sql($server, __DIR__ . '/database/activity_logs.sql');
+            install_run_sql($server, __DIR__ . '/database/upgrade.sql');
 
             $config = "<?php\ndeclare(strict_types=1);\n\nreturn [\n"
                 . "    'db_host' => " . var_export($values['db_host'], true) . ",\n"

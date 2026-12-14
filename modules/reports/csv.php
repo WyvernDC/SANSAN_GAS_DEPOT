@@ -6,7 +6,7 @@ $user=require_login();$pdo=db();set_app_user($pdo,(int)$user['user_id']);
 $from=$_GET['from']??date('Y-m-01');$to=$_GET['to']??date('Y-m-d');$q=trim($_GET['q']??'');
 $where="sold_at>=? AND sold_at<=?";$params=[$from.' 00:00:00',$to.' 23:59:59'];
 // Members only export their own orders.
-if($user['role']==='viewer'){$where.=" AND sale_id IN (SELECT sale_id FROM sales WHERE user_id=?)";$params[]=(int)$user['user_id'];}
+if($user['role']==='viewer'){$where.=" AND sale_id IN (SELECT sale_id FROM sales WHERE customer_id=?)";$params[]=member_customer_id($pdo,(int)$user['user_id'],$user['full_name']);}
 if($q!==''){$like='%'.$q.'%';$where.=" AND (invoice_no LIKE ? OR customer_name LIKE ? OR cashier LIKE ? OR product_name LIKE ?)";array_push($params,$like,$like,$like,$like);}
 $stmt=$pdo->prepare("SELECT * FROM vw_sales_ledger WHERE $where ORDER BY sold_at DESC");
 $stmt->execute($params);

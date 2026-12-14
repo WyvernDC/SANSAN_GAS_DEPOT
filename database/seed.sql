@@ -17,6 +17,12 @@ INSERT INTO customers (full_name, phone, address, customer_type) VALUES
 ('Jocelyn Padilla', '09241234574', '9 Narra St.', 'regular'),
 ('Barangay Hall Kitchen', '09251234575', 'Barangay San Roque', 'reseller');
 
+-- Each member account gets its own customer record, so the admin can sell to them at the POS.
+INSERT INTO customers (full_name, customer_type, user_id)
+SELECT u.full_name, 'regular', u.user_id
+  FROM users u LEFT JOIN customers c ON c.user_id = u.user_id
+ WHERE u.role = 'viewer' AND c.customer_id IS NULL;
+
 INSERT INTO suppliers (supplier_name, contact_person, phone, address) VALUES
 ('PetroGas Distribution Inc.', 'Ramon Uy', '0281234567', 'Valenzuela City'),
 ('LPG Republic Corp.', 'Cecilia Tan', '0282345678', 'Pasig City'),

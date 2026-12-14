@@ -54,7 +54,6 @@ $navItem = function (string $path, string $icon, string $label, int $count = 0) 
       <?php if ($user): ?>
         <?= $navItem('modules/dashboard.php', 'bi-grid', 'Dashboard') ?>
         <?php if ($navRole === 'viewer'): ?>
-          <?= $navItem('modules/sales/pos.php', 'bi-bag-plus', 'Record an order') ?>
           <?= $navItem('modules/inventory/index.php', 'bi-tag', 'Prices and stock') ?>
           <?= $navItem('modules/ledger.php', 'bi-receipt', 'My orders') ?>
           <?= $navItem('modules/activity/index.php', 'bi-clock-history', 'My activity') ?>

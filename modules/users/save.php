@@ -47,6 +47,10 @@ try {
             $stmt = $pdo->prepare('UPDATE users SET username = ?, full_name = ?, role = ?, is_active = ? WHERE user_id = ?');
             $stmt->execute([$username, $full, $role, $active, $id]);
         }
+        if ($role === 'viewer') {
+            member_customer_id($pdo, $id, $full);
+            $pdo->prepare('UPDATE customers SET full_name = ? WHERE user_id = ?')->execute([$full, $id]);
+        }
         $changes = [];
         if ($before['role'] !== $role) $changes[] = 'role ' . role_label($before['role']) . ' to ' . role_label($role);
         if ((int)$before['is_active'] !== $active) $changes[] = $active ? 'activated' : 'deactivated';
@@ -61,6 +65,7 @@ try {
         if ($password === '') throw new RuntimeException('Set a password for the new member.');
         $stmt = $pdo->prepare('INSERT INTO users (username, password_hash, full_name, role, is_active) VALUES (?, ?, ?, ?, ?)');
         $stmt->execute([$username, password_hash($password, PASSWORD_DEFAULT), $full, $role, $active]);
+        if ($role === 'viewer') member_customer_id($pdo, (int)$pdo->lastInsertId(), $full);
         log_activity('member_create', $full . ' added as ' . role_label($role), (int)$user['user_id']);
         flash('success', $full . ' was added as ' . strtolower(role_label($role)) . '.');
     }

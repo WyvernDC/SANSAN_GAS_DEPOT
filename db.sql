@@ -35,8 +35,13 @@ CREATE TABLE customers (
   phone         VARCHAR(20)  NULL,
   address       VARCHAR(255) NULL,
   customer_type ENUM('walk_in','regular','reseller') NOT NULL DEFAULT 'walk_in',
+  user_id       INT UNSIGNED NULL,               -- the member account this customer belongs to
+  is_active     TINYINT(1) NOT NULL DEFAULT 1,   -- hidden instead of deleted, so sales keep their history
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_customers_name (full_name)
+  UNIQUE KEY uq_customers_user (user_id),
+  INDEX idx_customers_name (full_name),
+  CONSTRAINT fk_customers_user FOREIGN KEY (user_id)
+    REFERENCES users(user_id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -85,7 +90,7 @@ CREATE TABLE sales (
   subtotal        DECIMAL(12,2) NOT NULL DEFAULT 0,
   discount        DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (discount >= 0),
   total_amount    DECIMAL(12,2) NOT NULL DEFAULT 0,
-  payment_method  ENUM('cash','gcash','utang') NOT NULL DEFAULT 'cash',
+  payment_method  ENUM('cash','gcash') NOT NULL DEFAULT 'cash',
   amount_tendered DECIMAL(12,2) NOT NULL DEFAULT 0,
   change_due      DECIMAL(12,2) NOT NULL DEFAULT 0,
   status          ENUM('completed','voided') NOT NULL DEFAULT 'completed',
@@ -533,10 +538,10 @@ BEGIN
   IF p_qty IS NULL OR p_qty <= 0 THEN
     SET p_sale_id = NULL;
     SET p_message = 'Quantity must be at least 1.';
-  ELSEIF p_payment_method NOT IN ('cash','gcash','utang') THEN
+  ELSEIF p_payment_method NOT IN ('cash','gcash') THEN
     SET p_sale_id = NULL;
     SET p_message = 'Invalid payment method.';
-  ELSEIF p_payment_method <> 'utang' AND p_amount_tendered < 0 THEN
+  ELSEIF p_amount_tendered < 0 THEN
     SET p_sale_id = NULL;
     SET p_message = 'Amount tendered cannot be negative.';
   ELSE
@@ -614,6 +619,12 @@ INSERT INTO customers (full_name, phone, address, customer_type) VALUES
 ('Jocelyn Padilla',       '09241234574',  '9 Narra St.',               'regular'),
 ('Barangay Hall Kitchen', '09251234575',  'Barangay San Roque',        'reseller');
 
+-- Each member account gets its own customer record, so the admin can sell to them at the POS.
+INSERT INTO customers (full_name, customer_type, user_id)
+SELECT u.full_name, 'regular', u.user_id
+  FROM users u LEFT JOIN customers c ON c.user_id = u.user_id
+ WHERE u.role = 'viewer' AND c.customer_id IS NULL;
+
 INSERT INTO suppliers (supplier_name, contact_person, phone, address) VALUES
 ('PetroGas Distribution Inc.', 'Ramon Uy',      '0281234567', 'Valenzuela City'),
 ('LPG Republic Corp.',         'Cecilia Tan',   '0282345678', 'Pasig City'),
@@ -636,54 +647,33 @@ INSERT INTO products
 ('PRY-011-R', 'Prycegas 11 kg',                   11.00, 'refill',    900.00,  780.00, 20, 5, 'assets/img/products/prycegas-11kg.png'),
 ('PWK-027-B', 'Powerkalan 2.7 kg with burner',     2.70, 'new_tank', 1200.00, 1000.00, 10, 3, 'assets/img/products/powerkalan-2-7kg-burner.png');
 
--- Sample completed sales (created directly for seed purposes)
+-- Sample completed sales for the six LPG products (created directly for seed purposes).
+-- The sale_items triggers check stock, fill in line totals, deduct stock and log the stock movement.
 INSERT INTO sales
 (invoice_no, customer_id, user_id, sale_date, subtotal, discount,
  total_amount, payment_method, amount_tendered, change_due) VALUES
 ('INV-20261101-0001', 2, 2, '2026-11-01 08:15:00',  950.00,  0.00,  950.00, 'cash',  1000.00,  50.00),
-('INV-20261101-0002', 5, 2, '2026-11-01 10:40:00', 4800.00, 50.00, 4750.00, 'gcash', 4750.00,   0.00),
-('INV-20261102-0003', 3, 3, '2026-11-02 09:05:00',  480.00,  0.00,  480.00, 'cash',   500.00,  20.00),
-('INV-20261102-0004', 1, 3, '2026-11-02 14:30:00',  350.00,  0.00,  350.00, 'cash',   350.00,   0.00),
-('INV-20261103-0005', 6, 2, '2026-11-03 07:50:00', 4200.00,  0.00, 4200.00, 'utang', 4200.00,   0.00),
-('INV-20261103-0006', 4, 4, '2026-11-03 16:20:00',  260.00,  0.00,  260.00, 'cash',   300.00,  40.00),
-('INV-20261104-0007', 7, 4, '2026-11-04 11:10:00', 1650.00,100.00, 1550.00, 'cash',  1600.00,  50.00),
+('INV-20261101-0002', 5, 2, '2026-11-01 10:40:00', 4750.00, 50.00, 4700.00, 'gcash', 4700.00,   0.00),
+('INV-20261102-0003', 3, 3, '2026-11-02 09:05:00',  650.00,  0.00,  650.00, 'cash',   700.00,  50.00),
+('INV-20261102-0004', 1, 3, '2026-11-02 14:30:00',  270.00,  0.00,  270.00, 'cash',   300.00,  30.00),
+('INV-20261103-0005', 6, 2, '2026-11-03 07:50:00', 1800.00,  0.00, 1800.00, 'cash',  1800.00,   0.00),
+('INV-20261103-0006', 4, 4, '2026-11-03 16:20:00',  270.00,  0.00,  270.00, 'cash',   300.00,  30.00),
+('INV-20261104-0007', 7, 4, '2026-11-04 11:10:00', 1350.00,100.00, 1250.00, 'cash',  1300.00,  50.00),
 ('INV-20261104-0008', 2, 5, '2026-11-04 18:45:00',  950.00,  0.00,  950.00, 'gcash',  950.00,   0.00),
-('INV-20261105-0009', 8, 5, '2026-11-05 12:05:00',  180.00,  0.00,  180.00, 'cash',   200.00,  20.00),
-('INV-20261105-0010', 9, 3, '2026-11-05 15:35:00',  480.00,  0.00,  480.00, 'cash',   500.00,  20.00);
+('INV-20261105-0009', 8, 5, '2026-11-05 12:05:00', 1200.00,  0.00, 1200.00, 'cash',  1200.00,   0.00),
+('INV-20261105-0010', 9, 3, '2026-11-05 15:35:00',  650.00,  0.00,  650.00, 'cash',   700.00,  50.00);
 
 INSERT INTO sale_items (sale_id, product_id, qty, unit_price, line_total) VALUES
 (1, 1, 1,  950.00,  950.00),
 (2, 1, 5,  950.00, 4750.00),
-(3, 2, 1,  480.00,  480.00),
-(4, 7, 1,  350.00,  350.00),
-(5, 4, 1, 4200.00, 4200.00),
-(6, 3, 1,  260.00,  260.00),
-(7, 5, 1, 1650.00, 1650.00),
+(3, 2, 1,  650.00,  650.00),
+(4, 4, 1,  270.00,  270.00),
+(5, 5, 2,  900.00, 1800.00),
+(6, 4, 1,  270.00,  270.00),
+(7, 3, 1, 1350.00, 1350.00),
 (8, 1, 1,  950.00,  950.00),
-(9, 8, 1,  180.00,  180.00),
-(10,2, 1,  480.00,  480.00);
-
--- Keep stock consistent with the seeded sales
-UPDATE products SET stock_qty = stock_qty - 6 WHERE product_id = 1;
-UPDATE products SET stock_qty = stock_qty - 1 WHERE product_id = 2;
-UPDATE products SET stock_qty = stock_qty - 1 WHERE product_id = 3;
-UPDATE products SET stock_qty = stock_qty - 1 WHERE product_id = 4;
-UPDATE products SET stock_qty = stock_qty - 1 WHERE product_id = 5;
-UPDATE products SET stock_qty = stock_qty - 1 WHERE product_id = 7;
-UPDATE products SET stock_qty = stock_qty - 1 WHERE product_id = 8;
-
-INSERT INTO stock_movements
-(product_id, movement_type, qty, reference_table, reference_id, user_id, notes) VALUES
-(1,'sale', -1,'sale_items', 1, 2,'Seed data'),
-(1,'sale', -5,'sale_items', 2, 2,'Seed data'),
-(2,'sale', -1,'sale_items', 3, 3,'Seed data'),
-(7,'sale', -1,'sale_items', 4, 3,'Seed data'),
-(4,'sale', -1,'sale_items', 5, 2,'Seed data'),
-(3,'sale', -1,'sale_items', 6, 4,'Seed data'),
-(5,'sale', -1,'sale_items', 7, 4,'Seed data'),
-(1,'sale', -1,'sale_items', 8, 5,'Seed data'),
-(8,'sale', -1,'sale_items', 9, 5,'Seed data'),
-(2,'sale', -1,'sale_items',10, 3,'Seed data');
+(9, 6, 1, 1200.00, 1200.00),
+(10,2, 1,  650.00,  650.00);
 
 -- =====================================================================
 -- END OF SCHEMA

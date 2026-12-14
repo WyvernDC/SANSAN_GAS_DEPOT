@@ -16,10 +16,10 @@ if ($from > $to) [$from, $to] = [$to, $from];
 $scope = $isMember ? 'mine' : (($_GET['scope'] ?? '') === 'mine' ? 'mine' : 'all');
 
 $sql = "SELECT DATE(sale_date) AS sale_date, COALESCE(SUM(total_amount),0) AS total, COUNT(*) AS transactions
-    FROM sales WHERE sale_date >= ? AND sale_date <= ? AND status = 'completed'" . ($scope === 'mine' ? ' AND user_id = ?' : '') . '
+    FROM sales WHERE sale_date >= ? AND sale_date <= ? AND status = 'completed'" . ($scope === 'mine' ? ($isMember ? ' AND customer_id = ?' : ' AND user_id = ?') : '') . '
     GROUP BY DATE(sale_date) ORDER BY sale_date';
 $args = [$from . ' 00:00:00', $to . ' 23:59:59'];
-if ($scope === 'mine') $args[] = (int)$user['user_id'];
+if ($scope === 'mine') $args[] = $isMember ? member_customer_id($pdo, (int)$user['user_id'], $user['full_name']) : (int)$user['user_id'];
 $stmt = $pdo->prepare($sql);
 $stmt->execute($args);
 $byDay = [];
@@ -50,7 +50,7 @@ require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-head">
   <div>
-    <h1><?= $scope === 'mine' ? 'Your sales graph' : 'Sales graph' ?></h1>
+    <h1><?= $isMember ? 'Your spending' : ($scope === 'mine' ? 'Your sales graph' : 'Sales graph') ?></h1>
     <p>Completed sales per day. Voided sales are left out.</p>
   </div>
 </div>

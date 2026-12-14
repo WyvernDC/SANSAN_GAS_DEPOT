@@ -34,11 +34,16 @@ try {
         $imagePath='assets/img/'.$name;
     }
     if ($id) {
-        $sql='UPDATE products SET sku=?,product_name=?,size_kg=?,product_type=?,unit_price=?,cost_price=?,stock_qty=?,reorder_level=?,image_path=? WHERE product_id=?';
-        $stmt=$pdo->prepare($sql);$stmt->execute([$data['sku'],$data['product_name'],$data['size_kg'],$data['product_type'],$data['unit_price'],$data['cost_price'],$data['stock_qty'],$data['reorder_level'],$imagePath,$id]);
+        // Stock isn't editable here: it changes only through sales, restocks and voids, which are all recorded.
+        $sql='UPDATE products SET sku=?,product_name=?,size_kg=?,product_type=?,unit_price=?,cost_price=?,reorder_level=?,image_path=? WHERE product_id=?';
+        $stmt=$pdo->prepare($sql);$stmt->execute([$data['sku'],$data['product_name'],$data['size_kg'],$data['product_type'],$data['unit_price'],$data['cost_price'],$data['reorder_level'],$imagePath,$id]);
     } else {
         $sql='INSERT INTO products (sku,product_name,size_kg,product_type,unit_price,cost_price,stock_qty,reorder_level,image_path) VALUES (?,?,?,?,?,?,?,?,?)';
         $stmt=$pdo->prepare($sql);$stmt->execute([$data['sku'],$data['product_name'],$data['size_kg'],$data['product_type'],$data['unit_price'],$data['cost_price'],$data['stock_qty'],$data['reorder_level'],$imagePath]);
+        if ($data['stock_qty']>0) {
+            $pdo->prepare("INSERT INTO stock_movements (product_id,movement_type,qty,reference_table,reference_id,user_id,notes) VALUES (?,'adjustment',?,'products',?,?,'Opening stock')")
+                ->execute([(int)$pdo->lastInsertId(),$data['stock_qty'],(int)$pdo->lastInsertId(),(int)$user['user_id']]);
+        }
     }
     log_activity('product_save',($id?'Updated ':'Added ').$data['product_name'].' ('.$data['sku'].')',(int)$user['user_id']);
     flash('success','Product saved.');

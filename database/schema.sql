@@ -35,8 +35,13 @@ CREATE TABLE customers (
   phone         VARCHAR(20)  NULL,
   address       VARCHAR(255) NULL,
   customer_type ENUM('walk_in','regular','reseller') NOT NULL DEFAULT 'walk_in',
+  user_id       INT UNSIGNED NULL,               -- the member account this customer belongs to
+  is_active     TINYINT(1) NOT NULL DEFAULT 1,   -- hidden instead of deleted, so sales keep their history
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_customers_name (full_name)
+  UNIQUE KEY uq_customers_user (user_id),
+  INDEX idx_customers_name (full_name),
+  CONSTRAINT fk_customers_user FOREIGN KEY (user_id)
+    REFERENCES users(user_id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -85,7 +90,7 @@ CREATE TABLE sales (
   subtotal        DECIMAL(12,2) NOT NULL DEFAULT 0,
   discount        DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (discount >= 0),
   total_amount    DECIMAL(12,2) NOT NULL DEFAULT 0,
-  payment_method  ENUM('cash','gcash','utang') NOT NULL DEFAULT 'cash',
+  payment_method  ENUM('cash','gcash') NOT NULL DEFAULT 'cash',
   amount_tendered DECIMAL(12,2) NOT NULL DEFAULT 0,
   change_due      DECIMAL(12,2) NOT NULL DEFAULT 0,
   status          ENUM('completed','voided') NOT NULL DEFAULT 'completed',
@@ -550,10 +555,10 @@ BEGIN
   IF p_qty IS NULL OR p_qty <= 0 THEN
     SET p_sale_id = NULL;
     SET p_message = 'Quantity must be at least 1.';
-  ELSEIF p_payment_method NOT IN ('cash','gcash','utang') THEN
+  ELSEIF p_payment_method NOT IN ('cash','gcash') THEN
     SET p_sale_id = NULL;
     SET p_message = 'Invalid payment method.';
-  ELSEIF p_payment_method <> 'utang' AND p_amount_tendered < 0 THEN
+  ELSEIF p_amount_tendered < 0 THEN
     SET p_sale_id = NULL;
     SET p_message = 'Amount tendered cannot be negative.';
   ELSE

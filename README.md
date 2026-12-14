@@ -17,7 +17,7 @@ Local PHP 8 + MariaDB/MySQL LPG sales and inventory system.
 
 The installer locks itself once `config/config.php` exists: opening it again shows "Already installed" and changes nothing. To reinstall, delete `config/config.php` first. Pointing it at an existing database keeps that data and its passwords; it only adds missing tables.
 
-Upgrading an existing database by hand: run `database/activity_logs.sql` once to add the activity log table, and `database/lpg_products.sql` to switch to the six LPG products (older products are hidden, not deleted, so sales history stays).
+Upgrading an existing database by hand: run `database/activity_logs.sql` once to add the activity log table, `database/lpg_products.sql` to switch to the six LPG products (older products are hidden, not deleted, so sales history stays), and `database/upgrade.sql` to link member accounts to customers and limit payments to Cash and GCash. All three are safe to run more than once.
 
 For manual setup, copy `config/config.sample.php` to `config/config.php`, set the values, create/import `database/schema.sql`, then import `database/seed.sql`.
 
@@ -41,8 +41,8 @@ Product photos live in `assets/img/products/`. The ones shipped are placeholders
 | Account | Username | Password | Role |
 |---|---|---|---|
 | Owner | `owner` | `Sansan@123` | owner |
-| Customer | `customer` | `Sansan@123` | viewer with POS access |
-| Customer registration | Public `/register.php` | User-selected password | viewer with POS access |
+| Customer | `customer` | `Sansan@123` | viewer (member: own orders and receipts, no POS) |
+| Customer registration | Public `/register.php` | User-selected password | viewer (member, no POS) |
 
 ## Database objects
 

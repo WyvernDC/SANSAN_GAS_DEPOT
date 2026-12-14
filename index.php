@@ -92,7 +92,7 @@ require __DIR__ . '/includes/public_header.php';
       <?php endforeach; ?>
     </ul>
     <div class="order-note">
-      <p>Want to order ahead? Members can record orders, keep receipts and see what they've spent.</p>
+      <p>Have a member account? Sign in to see your orders, receipts and spending.</p>
       <a class="btn-x line" href="<?= url('register.php') ?>">Create a member account</a>
     </div>
   <?php endif; ?>
@@ -153,7 +153,7 @@ require __DIR__ . '/includes/public_header.php';
       </details>
       <details>
         <summary>How can I pay?</summary>
-        <p>Cash or GCash at the counter. Regular customers can arrange to pay later. Ask at the counter to set it up.</p>
+        <p>Cash or GCash at the counter. Every sale is paid in full when you pick up your tank.</p>
       </details>
       <details>
         <summary>How do I know a tank is safe?</summary>
