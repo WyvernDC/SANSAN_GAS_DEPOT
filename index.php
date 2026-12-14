@@ -45,20 +45,6 @@ require __DIR__ . '/includes/public_header.php';
       <a class="btn-x line" href="tel:<?= escape($tel) ?>">Call <?= escape($landing['hotline']) ?></a>
     </div>
   </div>
-
-  <aside class="now-card <?= $status['open'] ? 'is-open' : 'is-closed' ?>" aria-labelledby="nowState" data-open-hour="<?= (int)$status['open_hour'] ?>" data-close-hour="<?= (int)$status['close_hour'] ?>">
-    <p class="now-label">Right now at the depot</p>
-    <p class="now-state" id="nowState"><span class="dot" aria-hidden="true"></span><span data-now-state><?= $status['open'] ? 'Open now' : 'Closed now' ?></span></p>
-    <p class="now-sub" data-now-sub><?= escape($status['sub']) ?></p>
-    <div class="now-clock">
-      <span class="now-time" data-clock><?= escape(date('g:i a')) ?></span>
-      <span class="now-date"><span data-clock-date><?= escape(date('l, F j')) ?></span>, Philippine time</span>
-    </div>
-    <dl class="now-facts">
-      <div><dt>Hours</dt><dd><?= escape($landing['hours']) ?></dd></div>
-      <div><dt>Address</dt><dd><?= escape($landing['address']) ?></dd></div>
-    </dl>
-  </aside>
 </section>
 
 <section id="prices" class="section" aria-labelledby="pricesTitle">
